@@ -7,7 +7,7 @@ public:
     vector<bool> assigned;  
     int level;              
     int C1, C2;              
-    int workSinceLastBreak2;
+    int lastBreakEnd2; // Tracks the absolute time the last break ended (or 0 initially)
     int Lmax;                
     int bound;              
     vector<string> schedule_log;
@@ -16,7 +16,7 @@ public:
         assigned.assign(n, false);
         level = 0;
         C1 = C2 = 0;
-        workSinceLastBreak2 = 0;
+        lastBreakEnd2 = 0;
         Lmax = INT_MIN;
         bound = 0;
     }
@@ -167,28 +167,33 @@ Solution branchAndBound(
                 int endM1 = startM1 + p1[j];
                 child->C1 = endM1;
 
-                child->schedule_log.push_back(
+               child->schedule_log.push_back(
                     "Maszyna 1 - Zadanie " + to_string(j + 1) +
-                    ": [" + to_string(startM1) + " -> " + to_string(endM1) + "]"
+                    ": [" + to_string(startM1) + " -> " + to_string(endM1) +"]"
                 );
 
                 // ======================
                 // MASZYNA 2
                 // ======================
-                int startM2 = max(child->C1, cur->C2);
-                int idleTime = startM2 - cur->C2;
+                int current_C2 = cur->C2;
+                int current_lastBreakEnd = cur->lastBreakEnd2;
 
-                int work = cur->workSinceLastBreak2;
-                if (idleTime >= break_duration)
-                    work = 0;
+                // If the time from the last break till the start of the job 
+                // (or job end) exceeds tau, we must insert a break.
+                int startM2 = max(child->C1, current_C2);
 
-                int nextC2;
-                int nextWork = work + p2[j];
-
-                if (nextWork > tau) {
-
-                    int breakStart = startM2;
-                    int breakEnd = startM2 + break_duration;
+                if (startM2 + p2[j] - current_lastBreakEnd > tau) {
+                    // Place break immediately before the job or as late as possible 
+                    // within the allowed interval. A clean implementation places it 
+                    // right before the job starts, or at current_C2 if forced.
+                    int breakStart = max(current_C2, startM2 - break_duration);
+                    
+                    // Ensure break doesn't violate tau limit from previous break
+                    if (breakStart - current_lastBreakEnd > tau) {
+                        breakStart = current_lastBreakEnd + tau;
+                    }
+                    
+                    int breakEnd = breakStart + break_duration;
 
                     child->schedule_log.push_back(
                         "Przerwa (niedostepnosc): [" +
@@ -196,29 +201,23 @@ Solution branchAndBound(
                         to_string(breakEnd) + "]"
                     );
 
-                    nextC2 = breakEnd + p2[j];
-                    nextWork = p2[j];
-
-                    child->schedule_log.push_back(
-                        "Maszyna 2 - Zadanie " + to_string(j + 1) +
-                        ": [" + to_string(breakEnd) + " -> " +
-                        to_string(nextC2) + "]"
-                    );
+                    current_C2 = breakEnd;
+                    current_lastBreakEnd = breakEnd;
+                    startM2 = max(child->C1, current_C2);
                 }
-                else {
-                    nextC2 = startM2 + p2[j];
 
-                    child->schedule_log.push_back(
-                        "Maszyna 2 - Zadanie " + to_string(j + 1) +
-                        ": [" + to_string(startM2) + " -> " +
-                        to_string(nextC2) + "]"
-                    );
-                }
+                int nextC2 = startM2 + p2[j];
+
+                child->schedule_log.push_back(
+                    "Maszyna 2 - Zadanie " + to_string(j + 1) +
+                    ": [" + to_string(startM2) + " -> " +
+                    to_string(nextC2) + "]"
+                );
 
                 int L = nextC2 - d[j];
 
                 child->C2 = nextC2;
-                child->workSinceLastBreak2 = nextWork;
+                child->lastBreakEnd2 = current_lastBreakEnd;
                 child->Lmax = max(cur->Lmax, L);
                 child->bound = calculateBound(child, p2, d);
 
@@ -237,16 +236,16 @@ Solution branchAndBound(
 
 int main(int argc, char* argv[]) {
 
-	bool long_output = false;
+    bool long_output = false;
 
     if (argc < 2) {
         cerr << "Usage: " << argv[0] << " instance.txt [--long]\n";
         return 1;
     }
 
-	if (argc == 3 && string(argv[2]) == "--long") {
-		long_output = true;
-	}
+    if (argc == 3 && string(argv[2]) == "--long") {
+        long_output = true;
+    }
 
     vector<int> p1, p2, d;
     int tau, break_duration;
@@ -261,35 +260,38 @@ int main(int argc, char* argv[]) {
     auto duration =
         chrono::duration_cast<chrono::microseconds>(stop - start);
 
-	if(!long_output){
-		cout << "Lmax = " << sol.lmax << "\n";
-		cout << "Czas: " << duration.count() << " us\n";
-		return 0;
-	}
+    if(!long_output){
+        cout << "Lmax = " << sol.lmax << "\n";
+        cout << "Czas: " << duration.count() << " us\n";
+        return 0;
+    }
 
-	cout << "================= INSTANCJA =================\n";
+    cout << "================= INSTANCJA =================\n";
 
-	cout << "p1: ";
-	for (int i = 0; i < p1.size(); i++)
-		cout << p1[i] << (i + 1 == p1.size() ? "" : " ");
-	cout << "\n";
+    cout << "p1: ";
+    for (int i = 0; i < p1.size(); i++)
+        cout << p1[i] << (i + 1 == p1.size() ? "" : " ");
+    cout << "\n";
 
-	cout << "p2: ";
-	for (int i = 0; i < p2.size(); i++)
-		cout << p2[i] << (i + 1 == p2.size() ? "" : " ");
-	cout << "\n";
+    cout << "p2: ";
+    for (int i = 0; i < p2.size(); i++)
+        cout << p2[i] << (i + 1 == p2.size() ? "" : " ");
+    cout << "\n";
 
-	cout << "d : ";
-	for (int i = 0; i < d.size(); i++)
-		cout << d[i] << (i + 1 == d.size() ? "" : " ");
-	cout << "\n";
-	cout << "\n";
-
-    cout << "================= WYNIKI =================\n";
+    cout << "d : ";
+    for (int i = 0; i < d.size(); i++)
+        cout << d[i] << (i + 1 == d.size() ? "" : " ");
+    cout << "\n";
     cout << "tau: " << tau
          << ", przerwa: " << break_duration << "\n";
+    cout << "\n";
     cout << "Lmax = " << sol.lmax << "\n";
     cout << "Czas: " << duration.count() << " us\n";
+    cout << "\n";
+
+    cout << "================= WYNIKI =================\n";
+
+
     cout << "------------------------------------------\n";
 
     cout << "Kolejnosc zadan: ";
@@ -314,5 +316,5 @@ int main(int argc, char* argv[]) {
 
     cout << "==========================================\n";
 
-	return 0;
+    return 0;
 }
