@@ -193,19 +193,23 @@ void mutate(vector<int>& perm) {
    ========================================================= */
 
 Solution geneticAlgorithm(int popSize = 100,
-                          int generations = 500,
-                          double mutRate = 0.2)
+                         int generations = 500,
+                         double mutRate = 0.2)
 {
-    vector<Individual> pop;
+    // Seed random properly if not done elsewhere
+    static bool seeded = false;
+    if (!seeded) { srand(time(NULL)); seeded = true; }
 
+    vector<Individual> pop;
     vector<int> base(n_global);
     iota(base.begin(), base.end(), 0);
 
-    // initial population
+    // Initial population
     for (int i = 0; i < popSize; i++) {
         vector<int> p = base;
 
         if (i == 0) {
+            // EDD rule (Earliest Due Date) champion
             sort(p.begin(), p.end(), [](int a, int b) {
                 return d_g[a] < d_g[b];
             });
@@ -219,11 +223,12 @@ Solution geneticAlgorithm(int popSize = 100,
     Individual best = pop[0];
 
     for (int g = 0; g < generations; g++) {
-
         vector<Individual> newPop;
+        
+        int current_gen_best = INT_MAX;
+        long long current_gen_sum = 0;
 
         for (int i = 0; i < popSize; i++) {
-
             vector<int> p1 = tournament(pop);
             vector<int> p2 = tournament(pop);
 
@@ -239,14 +244,22 @@ Solution geneticAlgorithm(int popSize = 100,
             if (ind.fitness < best.fitness)
                 best = ind;
 
+            if (ind.fitness < current_gen_best)
+                current_gen_best = ind.fitness;
+
+            current_gen_sum += ind.fitness;
             newPop.push_back(ind);
         }
 
         pop = newPop;
 
-        if (g % 50 == 0) {
-            cerr << "Gen " << g
-                 << " best Lmax: " << best.fitness << "\n";
+        // MODIFIED LOGGING SECTION
+        if (g % 50 == 0 || g == generations - 1) {
+            double avg = (double)current_gen_sum / popSize;
+            cerr << "Gen " << g 
+                 << " | All-Time Best Lmax: " << best.fitness 
+                 << " | Gen Best: " << current_gen_best 
+                 << " | Gen Avg: " << fixed << setprecision(1) << avg << "\n";
         }
     }
 
