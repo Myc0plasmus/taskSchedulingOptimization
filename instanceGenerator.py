@@ -10,6 +10,15 @@ def generate_instance(
     p_range,
     d_slack_range
 ):
+    if tau < p_range[1]:
+        raise ValueError(
+            f"Invalid instance:\n"
+            f"tau = {tau}\n"
+            f"largest p = {p_range[1]}\n\n"
+            f"Jobs are non-preemptive, therefore "
+            f"tau must be >= largest p."
+        )
+    
     p1 = [random.randint(*p_range) for _ in range(n)]
     p2 = [random.randint(*p_range) for _ in range(n)]
 
@@ -94,7 +103,6 @@ def main():
     parser.add_argument("--jobs_min", type=int, default=5)
     parser.add_argument("--jobs_max", type=int, default=10)
 
-    parser.add_argument("--tau_min", type=int, default=1)
     parser.add_argument("--tau_max", type=int, default=10)
 
     parser.add_argument("--break_min", type=int, default=1)
@@ -142,8 +150,8 @@ def main():
             tau = args.tau
         else:
             tau = random.randint(
-                args.tau_min,
-                args.tau_max
+                args.p_max,
+                args.p_max + args.tau_max
             )
 
         #

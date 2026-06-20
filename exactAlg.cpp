@@ -49,7 +49,7 @@ bool readInstance(
 
     fin >> tag;          // P1
     if (tag != "P1") return false;
-
+	
     p1.resize(n);
     for (int i = 0; i < n; i++)
         fin >> p1[i];
@@ -57,9 +57,13 @@ bool readInstance(
     fin >> tag;          // P2
     if (tag != "P2") return false;
 
+	int max_p2 = 0;
     p2.resize(n);
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n; i++) {
         fin >> p2[i];
+		if (p2[i] > max_p2)
+			max_p2 = p2[i];
+	}
 
     fin >> tag;          // D
     if (tag != "D") return false;
@@ -72,6 +76,11 @@ bool readInstance(
     if (tag != "Tau") return false;
 
 	fin >> tau;
+
+    if (tau < max_p2) {
+        cerr << "Tau lower than highest task\n";
+        return false;
+    }
 
     fin >> tag;          // D
     if (tag != "Break_len") return false;
@@ -220,26 +229,17 @@ int main(int argc, char* argv[]) {
     if (!readInstance(argv[1], p1, p2, d, tau, break_duration))
         return 1;
 
+	auto start = chrono::high_resolution_clock::now();
     Solution sol = branchAndBound(p1, p2, d, tau, break_duration);
+	auto stop = chrono::high_resolution_clock::now();
+	auto duration = chrono::duration_cast<chrono::microseconds>(stop - start);
    
-    // Pomiar średniego czasu (10 uruchomień) dla zachowania logiki testowej
-    long long total_time = 0;
-    int iterations = 10;
-    for (int i = 0; i < iterations; i++) {
-        auto start = chrono::high_resolution_clock::now();
-        branchAndBound(p1, p2, d, tau, break_duration);
-        auto stop = chrono::high_resolution_clock::now();
-        auto duration = chrono::duration_cast<chrono::microseconds>(stop - start);
-		cout<<duration.count()<<endl;
-        total_time += duration.count();
-    }
-    double avg_time = (double)total_time / iterations;
    
     // Wyświetlanie kompletnych wyników
     cout << "================= WYNIKI =================" << endl;
     cout << "Parametry -> tau: " << tau << ", dlugosc przerwy: " << break_duration << endl;
     cout << "Optymalne Lmax = " << sol.lmax << endl;
-    cout << "Sredni czas obliczen (10 uruchomien): " << avg_time << " us" << endl;
+    cout << "Czas obliczeń: " << duration.count() << " us" << endl;
     cout << "------------------------------------------" << endl;
    
     cout << "Optymalna kolejnosc zadan: ";
