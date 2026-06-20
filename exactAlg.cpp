@@ -22,6 +22,66 @@ public:
     }
 };
 
+bool readInstance(
+    const string& filename,
+    vector<int>& p1,
+    vector<int>& p2,
+    vector<int>& d,
+    int& tau,
+	int& break_len)
+{
+    ifstream fin(filename);
+
+    if (!fin) {
+        cerr << "Cannot open file: " << filename << endl;
+        return false;
+    }
+
+    string tag;
+    int n;
+
+    fin >> tag >> n;     // JOBS 6
+
+    if (tag != "JOBS") {
+        cerr << "Expected JOBS section\n";
+        return false;
+    }
+
+    fin >> tag;          // P1
+    if (tag != "P1") return false;
+
+    p1.resize(n);
+    for (int i = 0; i < n; i++)
+        fin >> p1[i];
+
+    fin >> tag;          // P2
+    if (tag != "P2") return false;
+
+    p2.resize(n);
+    for (int i = 0; i < n; i++)
+        fin >> p2[i];
+
+    fin >> tag;          // D
+    if (tag != "D") return false;
+
+    d.resize(n);
+    for (int i = 0; i < n; i++)
+        fin >> d[i];
+
+    fin >> tag;          // D
+    if (tag != "Tau") return false;
+
+	fin >> tau;
+
+    fin >> tag;          // D
+    if (tag != "Break_len") return false;
+
+	fin >> break_len;
+    
+    return true;
+}
+
+
 int calculateBound(Node* node, vector<int>& p2, vector<int>& d) {
     int lb = node->Lmax;
     for (int i = 0; i < p2.size(); i++) {
@@ -144,18 +204,22 @@ Solution branchAndBound(vector<int>& p1, vector<int>& p2, vector<int>& d, int ta
     return {bestLmax, bestSequence, bestSchedule};
 }
 
-int main() {
-    // Dane wejściowe (6 zadań)
-    vector<int> p1 = {4, 2, 5, 3, 2, 3};  
-    vector<int> p2 = {1, 3, 4, 2, 6, 2};      
-    vector<int> d  = {7, 6, 12, 9, 15, 8};
-   
-    // --- PARAMETRY (Zapisane bezpośrednio w kodzie) ---
-    int tau = 5;              // Maksymalny czas pracy bez przerwy
-    int break_duration = 3;   // Długość trwania okresu niedostępności (przerwy)
-    // ---------------------------------------------------
-   
-    // Jednokrotne wywołanie dla wyciągnięcia optymalnej sekwencji i logów
+int main(int argc, char* argv[]) {
+
+	if (argc != 2) {
+        cerr << "Usage: " << argv[0] << " instance.txt\n";
+        return 1;
+    }
+
+    vector<int> p1;
+    vector<int> p2;
+    vector<int> d;
+    int tau;              // Maksymalny czas pracy bez przerwy
+    int break_duration;   // Długość trwania okresu niedostępności (przerwy)
+
+    if (!readInstance(argv[1], p1, p2, d, tau, break_duration))
+        return 1;
+
     Solution sol = branchAndBound(p1, p2, d, tau, break_duration);
    
     // Pomiar średniego czasu (10 uruchomień) dla zachowania logiki testowej
@@ -166,6 +230,7 @@ int main() {
         branchAndBound(p1, p2, d, tau, break_duration);
         auto stop = chrono::high_resolution_clock::now();
         auto duration = chrono::duration_cast<chrono::microseconds>(stop - start);
+		cout<<duration.count()<<endl;
         total_time += duration.count();
     }
     double avg_time = (double)total_time / iterations;
