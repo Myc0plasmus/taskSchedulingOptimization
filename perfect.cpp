@@ -23,8 +23,68 @@ public:
     }
 };
 
+bool readInstance(
+    const string& filename,
+    vector<int>& p1,
+    vector<int>& p2,
+    vector<int>& d,
+    vector<Interval>& breaks)
+{
+    ifstream fin(filename);
 
-vint adjustForBreaks(int time, int duration, vector<Interval>& breaks) {
+    if (!fin) {
+        cerr << "Cannot open file: " << filename << endl;
+        return false;
+    }
+
+    string tag;
+    int n;
+
+    fin >> tag >> n;     // JOBS 6
+
+    if (tag != "JOBS") {
+        cerr << "Expected JOBS section\n";
+        return false;
+    }
+
+    fin >> tag;          // P1
+    if (tag != "P1") return false;
+
+    p1.resize(n);
+    for (int i = 0; i < n; i++)
+        fin >> p1[i];
+
+    fin >> tag;          // P2
+    if (tag != "P2") return false;
+
+    p2.resize(n);
+    for (int i = 0; i < n; i++)
+        fin >> p2[i];
+
+    fin >> tag;          // D
+    if (tag != "D") return false;
+
+    d.resize(n);
+    for (int i = 0; i < n; i++)
+        fin >> d[i];
+
+    int numBreaks;
+
+    fin >> tag >> numBreaks;   // BREAKS k
+
+    if (tag != "BREAKS")
+        return false;
+
+    breaks.resize(numBreaks);
+
+    for (int i = 0; i < numBreaks; i++) {
+        fin >> breaks[i].start >> breaks[i].end;
+    }
+
+    return true;
+}
+
+int adjustForBreaks(int time, int duration, vector<Interval>& breaks) {
     bool adjusted = true;
     while (adjusted) {
         adjusted = false;
@@ -130,16 +190,61 @@ int branchAndBound(vector<int>& p1, vector<int>& p2, vector<int>& d, vector<Inte
     return bestLmax;
 }
 
-int main() {
-    vector<int> p1 = {4, 2,5,3,2,3};  
-    vector<int> p2 = {1,3,4,2,6,2};      
-    vector<int> d  = {7,6};    
-    vector<Interval> breaks = { {3,5}};
-   
+int main(int argc, char* argv[]) {
+	if (argc < 2 || argc > 3) {
+        cerr << "Usage: "
+             << argv[0]
+             << " instance.txt [iterations]\n";
+        return 1;
+    }
+
+    string filename = argv[1];
+
+    int iterations = 10; // default
+
+    if (argc == 3) {
+        iterations = atoi(argv[2]);
+
+        if (iterations <= 0) {
+            cerr << "Iterations must be positive.\n";
+            return 1;
+        }
+    }
+
+    vector<int> p1;
+    vector<int> p2;
+    vector<int> d;
+    vector<Interval> breaks;
+
+    if (!readInstance(filename, p1, p2, d, breaks))
+        return 1;
+	
+	cout<<"p1:"<<endl;
+	for(int i : p1)
+		cout<<i<<" ";
+	cout<<endl;
+
+	cout<<"p2:"<<endl;
+	for(int i : p2)
+		cout<<i<<" ";
+	cout<<endl;
+
+	cout<<"d:"<<endl;
+	for(int i : d)
+		cout<<i<<" ";
+	cout<<endl;
+
+	cout<<"breaks:"<<endl;
+	for(Interval r : breaks)
+		cout<<r.start<<" "<<r.end<<endl;
+	cout<<endl;
+
+
+
+
     long long total_time = 0;
     int result = 0;
-    int iterations = 10;
-   
+
     for (int i = 0; i < iterations; i++) {
         auto start = chrono::high_resolution_clock::now();
         result = branchAndBound(p1, p2, d, breaks);
