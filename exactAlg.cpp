@@ -7,7 +7,7 @@ public:
     vector<bool> assigned;  
     int level;              
     int C1, C2;              
-    int workSinceLastBreak2; // Czas ciągłej pracy na M2 od ostatniej przerwy
+    int workSinceLastBreak2;
     int Lmax;                
     int bound;              
     vector<string> schedule_log;
@@ -28,7 +28,7 @@ bool readInstance(
     vector<int>& p2,
     vector<int>& d,
     int& tau,
-	int& break_len)
+    int& break_len)
 {
     ifstream fin(filename);
 
@@ -40,56 +40,51 @@ bool readInstance(
     string tag;
     int n;
 
-    fin >> tag >> n;     // JOBS 6
+    fin >> tag >> n;
 
-    if (tag != "JOBS") {
-        cerr << "Expected JOBS section\n";
-        return false;
-    }
+    if (tag != "JOBS") return false;
 
-    fin >> tag;          // P1
+    fin >> tag;
     if (tag != "P1") return false;
-	
+
     p1.resize(n);
     for (int i = 0; i < n; i++)
         fin >> p1[i];
 
-    fin >> tag;          // P2
+    fin >> tag;
     if (tag != "P2") return false;
 
-	int max_p2 = 0;
+    int max_p2 = 0;
     p2.resize(n);
     for (int i = 0; i < n; i++) {
         fin >> p2[i];
-		if (p2[i] > max_p2)
-			max_p2 = p2[i];
-	}
+        max_p2 = max(max_p2, p2[i]);
+    }
 
-    fin >> tag;          // D
+    fin >> tag;
     if (tag != "D") return false;
 
     d.resize(n);
     for (int i = 0; i < n; i++)
         fin >> d[i];
 
-    fin >> tag;          // D
+    fin >> tag;
     if (tag != "Tau") return false;
 
-	fin >> tau;
+    fin >> tau;
 
     if (tau < max_p2) {
         cerr << "Tau lower than highest task\n";
         return false;
     }
 
-    fin >> tag;          // D
+    fin >> tag;
     if (tag != "Break_len") return false;
 
-	fin >> break_len;
-    
+    fin >> break_len;
+
     return true;
 }
-
 
 int calculateBound(Node* node, vector<int>& p2, vector<int>& d) {
     int lb = node->Lmax;
@@ -114,27 +109,33 @@ struct Solution {
     vector<string> schedule;
 };
 
-Solution branchAndBound(vector<int>& p1, vector<int>& p2, vector<int>& d, int tau, int break_duration) {
+Solution branchAndBound(
+    vector<int>& p1,
+    vector<int>& p2,
+    vector<int>& d,
+    int tau,
+    int break_duration)
+{
     int n = p1.size();
     priority_queue<Node*, vector<Node*>, comp> pq;
-   
+
     Node* root = new Node(n);
     root->bound = calculateBound(root, p2, d);
     pq.push(root);
-   
+
     int bestLmax = INT_MAX;
     vector<int> bestSequence;
     vector<string> bestSchedule;
-   
+
     while (!pq.empty()) {
         Node* cur = pq.top();
         pq.pop();
-       
+
         if (cur->bound >= bestLmax) {
             delete cur;
             continue;
         }
-       
+
         if (cur->level == n) {
             if (cur->Lmax < bestLmax) {
                 bestLmax = cur->Lmax;
@@ -144,115 +145,174 @@ Solution branchAndBound(vector<int>& p1, vector<int>& p2, vector<int>& d, int ta
             delete cur;
             continue;
         }
-       
+
         for (int j = 0; j < n; j++) {
             if (!cur->assigned[j]) {
+
                 Node* child = new Node(n);
                 child->sequence = cur->sequence;
                 child->assigned = cur->assigned;
                 child->level = cur->level;
                 child->Lmax = cur->Lmax;
                 child->schedule_log = cur->schedule_log;
-               
+
                 child->sequence.push_back(j);
                 child->assigned[j] = true;
                 child->level++;
-               
-                // Maszyna 1
-                int C1 = cur->C1 + p1[j];
-               
-                // Maszyna 2
-                int startM2 = max(C1, cur->C2);
+
+                // ======================
+                // MASZYNA 1
+                // ======================
+                int startM1 = cur->C1;
+                int endM1 = startM1 + p1[j];
+                child->C1 = endM1;
+
+                child->schedule_log.push_back(
+                    "Maszyna 1 - Zadanie " + to_string(j + 1) +
+                    ": [" + to_string(startM1) + " -> " + to_string(endM1) + "]"
+                );
+
+                // ======================
+                // MASZYNA 2
+                // ======================
+                int startM2 = max(child->C1, cur->C2);
                 int idleTime = startM2 - cur->C2;
-                int currentWorkBeforeJob = cur->workSinceLastBreak2;
-               
-                // Jeśli naturalny czas bezczynności (oczekiwanie na M1) był na tyle długi,
-                // że maszyna mogła odbyć przerwę, resetujemy licznik ciągłej pracy.
-                if (idleTime >= break_duration) {
-                    currentWorkBeforeJob = 0;
-                }
 
-                int nextC2 = startM2;
-                int nextWork = currentWorkBeforeJob + p2[j];
+                int work = cur->workSinceLastBreak2;
+                if (idleTime >= break_duration)
+                    work = 0;
 
-                // Sprawdzenie limitu ciągłej pracy tau
+                int nextC2;
+                int nextWork = work + p2[j];
+
                 if (nextWork > tau) {
+
                     int breakStart = startM2;
                     int breakEnd = startM2 + break_duration;
-                   
-                    // Odnotowanie okresu niedostępności w logu
-                    child->schedule_log.push_back("Przerwa (Okres niedostepnosci): [" + to_string(breakStart) + " -> " + to_string(breakEnd) + "]");
-                   
-                    // Zadanie rozpoczyna się dopiero po zakończeniu okresu niedostępności
+
+                    child->schedule_log.push_back(
+                        "Przerwa (niedostepnosc): [" +
+                        to_string(breakStart) + " -> " +
+                        to_string(breakEnd) + "]"
+                    );
+
                     nextC2 = breakEnd + p2[j];
-                    nextWork = p2[j]; // Licznik się resetuje i wynosi tyle, ile trwa to zadanie
-                   
-                    child->schedule_log.push_back("Zadanie " + to_string(j + 1) + ": [" + to_string(breakEnd) + " -> " + to_string(nextC2) + "]");
-                } else {
-                    nextC2 = startM2 + p2[j];
-                    child->schedule_log.push_back("Zadanie " + to_string(j + 1) + ": [" + to_string(startM2) + " -> " + to_string(nextC2) + "]");
+                    nextWork = p2[j];
+
+                    child->schedule_log.push_back(
+                        "Maszyna 2 - Zadanie " + to_string(j + 1) +
+                        ": [" + to_string(breakEnd) + " -> " +
+                        to_string(nextC2) + "]"
+                    );
                 }
-               
+                else {
+                    nextC2 = startM2 + p2[j];
+
+                    child->schedule_log.push_back(
+                        "Maszyna 2 - Zadanie " + to_string(j + 1) +
+                        ": [" + to_string(startM2) + " -> " +
+                        to_string(nextC2) + "]"
+                    );
+                }
+
                 int L = nextC2 - d[j];
-               
-                child->C1 = C1;
+
                 child->C2 = nextC2;
                 child->workSinceLastBreak2 = nextWork;
                 child->Lmax = max(cur->Lmax, L);
                 child->bound = calculateBound(child, p2, d);
-               
-                if (child->bound < bestLmax) {
+
+                if (child->bound < bestLmax)
                     pq.push(child);
-                } else {
+                else
                     delete child;
-                }
             }
         }
+
         delete cur;
     }
+
     return {bestLmax, bestSequence, bestSchedule};
 }
 
 int main(int argc, char* argv[]) {
 
-	if (argc != 2) {
-        cerr << "Usage: " << argv[0] << " instance.txt\n";
+	bool long_output = false;
+
+    if (argc < 2) {
+        cerr << "Usage: " << argv[0] << " instance.txt [--long]\n";
         return 1;
     }
 
-    vector<int> p1;
-    vector<int> p2;
-    vector<int> d;
-    int tau;              // Maksymalny czas pracy bez przerwy
-    int break_duration;   // Długość trwania okresu niedostępności (przerwy)
+	if (argc == 3 && string(argv[2]) == "--long") {
+		long_output = true;
+	}
+
+    vector<int> p1, p2, d;
+    int tau, break_duration;
 
     if (!readInstance(argv[1], p1, p2, d, tau, break_duration))
         return 1;
 
-	auto start = chrono::high_resolution_clock::now();
+    auto start = chrono::high_resolution_clock::now();
     Solution sol = branchAndBound(p1, p2, d, tau, break_duration);
-	auto stop = chrono::high_resolution_clock::now();
-	auto duration = chrono::duration_cast<chrono::microseconds>(stop - start);
-   
-   
-    // Wyświetlanie kompletnych wyników
-    cout << "================= WYNIKI =================" << endl;
-    cout << "Parametry -> tau: " << tau << ", dlugosc przerwy: " << break_duration << endl;
-    cout << "Optymalne Lmax = " << sol.lmax << endl;
-    cout << "Czas obliczeń: " << duration.count() << " us" << endl;
-    cout << "------------------------------------------" << endl;
-   
-    cout << "Optymalna kolejnosc zadan: ";
-    for (int i = 0; i < sol.sequence.size(); i++) {
-        cout << sol.sequence[i] + 1 << (i == sol.sequence.size() - 1 ? "" : " -> ");
-    }
-    cout << "\n------------------------------------------" << endl;
-   
-    cout << "Harmonogram pracy na Maszynie 2:" << endl;
-    for (const string& log : sol.schedule) {
-        cout << "  " << log << endl;
-    }
-    cout << "==========================================" << endl;
-   
-    return 0;
+    auto stop = chrono::high_resolution_clock::now();
+
+    auto duration =
+        chrono::duration_cast<chrono::microseconds>(stop - start);
+
+	if(!long_output){
+		cout << "Lmax = " << sol.lmax << "\n";
+		cout << "Czas: " << duration.count() << " us\n";
+		return 0;
+	}
+
+	cout << "================= INSTANCJA =================\n";
+
+	cout << "p1: ";
+	for (int i = 0; i < p1.size(); i++)
+		cout << p1[i] << (i + 1 == p1.size() ? "" : " ");
+	cout << "\n";
+
+	cout << "p2: ";
+	for (int i = 0; i < p2.size(); i++)
+		cout << p2[i] << (i + 1 == p2.size() ? "" : " ");
+	cout << "\n";
+
+	cout << "d : ";
+	for (int i = 0; i < d.size(); i++)
+		cout << d[i] << (i + 1 == d.size() ? "" : " ");
+	cout << "\n";
+	cout << "\n";
+
+    cout << "================= WYNIKI =================\n";
+    cout << "tau: " << tau
+         << ", przerwa: " << break_duration << "\n";
+    cout << "Lmax = " << sol.lmax << "\n";
+    cout << "Czas: " << duration.count() << " us\n";
+    cout << "------------------------------------------\n";
+
+    cout << "Kolejnosc zadan: ";
+    for (int i = 0; i < sol.sequence.size(); i++)
+        cout << sol.sequence[i] + 1
+             << (i + 1 == sol.sequence.size() ? "" : " -> ");
+
+    cout << "\n------------------------------------------\n";
+
+    cout << "Harmonogram pracy na Maszynie 1:\n";
+    for (const string& s : sol.schedule)
+        if (s.find("Maszyna 1") != string::npos)
+            cout << "  " << s << "\n";
+
+    cout << "------------------------------------------\n";
+
+    cout << "Harmonogram pracy na Maszynie 2:\n";
+    for (const string& s : sol.schedule)
+        if (s.find("Maszyna 2") != string::npos ||
+            s.find("Przerwa") != string::npos)
+            cout << "  " << s << "\n";
+
+    cout << "==========================================\n";
+
+	return 0;
 }
