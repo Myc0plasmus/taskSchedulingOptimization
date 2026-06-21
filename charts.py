@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # --------------------------------------------------
-# Load data
+# Wczytanie danych
 # --------------------------------------------------
 
 df = pd.read_csv("results.csv")
@@ -11,19 +11,19 @@ df = pd.read_csv("results.csv")
 grouped = df.groupby("number_of_jobs")
 
 # --------------------------------------------------
-# 1. Mean runtime comparison
+# 1. Porównanie średniego czasu wykonania
 # --------------------------------------------------
 
 mean_exact = grouped["exact_time"].mean()
 mean_heur = grouped["heuristic_time"].mean()
 
 plt.figure(figsize=(10, 6))
-plt.plot(mean_exact.index, mean_exact.values, marker='o', label="Exact")
-plt.plot(mean_heur.index, mean_heur.values, marker='o', label="Heuristic")
+plt.plot(mean_exact.index, mean_exact.values, marker='o', label="Dokładny")
+plt.plot(mean_heur.index, mean_heur.values, marker='o', label="Heurystyczny")
 
-plt.xlabel("Number of jobs")
-plt.ylabel("Mean runtime [us]")
-plt.title("Average runtime")
+plt.xlabel("Liczba zadań")
+plt.ylabel("Średni czas wykonania [us]")
+plt.title("Średni czas wykonania")
 plt.grid(True)
 plt.legend()
 
@@ -32,7 +32,7 @@ plt.savefig("mean_runtime.png")
 plt.close()
 
 # --------------------------------------------------
-# 2. Runtime boxplots
+# 2. Wykresy pudełkowe czasu wykonania
 # --------------------------------------------------
 
 jobs = sorted(df["number_of_jobs"].unique())
@@ -73,19 +73,19 @@ for box in bp_heur['boxes']:
     box.set_facecolor('lightcoral')
 
 ax.set_xticks(jobs)
-ax.set_xlabel("Number of jobs")
-ax.set_ylabel("Runtime [us]")
-ax.set_title("Runtime distributions")
+ax.set_xlabel("Liczba zadań")
+ax.set_ylabel("Czas wykonania [us]")
+ax.set_title("Rozkłady czasu wykonania")
 
-# Optional but recommended
+# Opcjonalne, ale zalecane
 # ax.set_yscale('log')
 
 from matplotlib.patches import Patch
 
 ax.legend(
     handles=[
-        Patch(facecolor='lightblue', label='Exact'),
-        Patch(facecolor='lightcoral', label='Heuristic')
+        Patch(facecolor='lightblue', label='Dokładny'),
+        Patch(facecolor='lightcoral', label='Heurystyczny')
     ]
 )
 
@@ -94,7 +94,7 @@ fig.savefig("runtime_boxplots.png")
 plt.close(fig)
 
 # --------------------------------------------------
-# 3. Exact statistics
+# 3. Statystyki algorytmu dokładnego
 # --------------------------------------------------
 
 exact_mean = grouped["exact_time"].mean()
@@ -104,17 +104,17 @@ exact_std = grouped["exact_time"].std()
 plt.figure(figsize=(10, 6))
 
 plt.plot(exact_mean.index, exact_mean.values,
-         marker='o', label="Mean")
+         marker='o', label="Średnia")
 
 plt.plot(exact_var.index, exact_var.values,
-         marker='o', label="Variance")
+         marker='o', label="Wariancja")
 
 plt.plot(exact_std.index, exact_std.values,
-         marker='o', label="Std Dev")
+         marker='o', label="Odchylenie standardowe")
 
-plt.xlabel("Number of jobs")
-plt.ylabel("Value")
-plt.title("Exact algorithm statistics")
+plt.xlabel("Liczba zadań")
+plt.ylabel("Wartość")
+plt.title("Statystyki algorytmu dokładnego")
 
 plt.grid(True)
 plt.legend()
@@ -124,7 +124,7 @@ plt.savefig("exact_statistics.png")
 plt.close()
 
 # --------------------------------------------------
-# 4. Heuristic statistics
+# 4. Statystyki algorytmu heurystycznego
 # --------------------------------------------------
 
 heur_mean = grouped["heuristic_time"].mean()
@@ -134,17 +134,17 @@ heur_std = grouped["heuristic_time"].std()
 plt.figure(figsize=(10, 6))
 
 plt.plot(heur_mean.index, heur_mean.values,
-         marker='o', label="Mean")
+         marker='o', label="Średnia")
 
 plt.plot(heur_var.index, heur_var.values,
-         marker='o', label="Variance")
+         marker='o', label="Wariancja")
 
 plt.plot(heur_std.index, heur_std.values,
-         marker='o', label="Std Dev")
+         marker='o', label="Odchylenie standardowe")
 
-plt.xlabel("Number of jobs")
-plt.ylabel("Value")
-plt.title("Heuristic algorithm statistics")
+plt.xlabel("Liczba zadań")
+plt.ylabel("Wartość")
+plt.title("Statystyki algorytmu heurystycznego")
 
 plt.grid(True)
 plt.legend()
@@ -154,7 +154,7 @@ plt.savefig("heuristic_statistics.png")
 plt.close()
 
 # --------------------------------------------------
-# 5. Variance of Lmax error
+# 5. Wariancja błędu Lmax
 # --------------------------------------------------
 
 df["lmax_error"] = (
@@ -175,9 +175,9 @@ plt.plot(
     marker='o'
 )
 
-plt.xlabel("Number of jobs")
-plt.ylabel("Variance")
-plt.title("Variance of (Heuristic Lmax - Exact Lmax)")
+plt.xlabel("Liczba zadań")
+plt.ylabel("Wariancja")
+plt.title("Wariancja błędu Lmax (Heurystyka - Dokładny)")
 
 plt.grid(True)
 
@@ -186,7 +186,7 @@ plt.savefig("lmax_error_variance.png")
 plt.close()
 
 # --------------------------------------------------
-# 6. Lmax absolute error
+# 6. Bezwzględny błąd Lmax
 # ---------------------------------------------------
 
 df["lmax_abs_error"] = (df["heuristic_Lmax"] - df["exact_Lmax"]).abs()
@@ -202,9 +202,9 @@ ax.plot(
 
 ax.axhline(0, linestyle='--')
 
-ax.set_xlabel("Number of jobs")
-ax.set_ylabel("Mean abs Lmax error (heuristic - exact)")
-ax.set_title("Mean abs heuristic error vs exact solution")
+ax.set_xlabel("Liczba zadań")
+ax.set_ylabel("Średni bezwzględny błąd Lmax (heurystyka - dokładny)")
+ax.set_title("Średni bezwzględny błąd heurystyki vs rozwiązanie dokładne")
 
 ax.grid(True)
 
@@ -212,4 +212,4 @@ fig.tight_layout()
 fig.savefig("mean_abs_lmax_error.png")
 plt.close(fig)
 
-print("Charts generated.")
+print("Wykresy zostały wygenerowane.")
