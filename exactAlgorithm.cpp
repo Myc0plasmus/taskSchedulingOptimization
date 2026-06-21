@@ -266,7 +266,7 @@ int main(int argc, char* argv[]) {
     auto duration = chrono::duration_cast<chrono::microseconds>(stop - start);
 
     if(!long_output){
-        cout << "Lmax = " << sol.lmax << "\n";
+        cout << "Lmax: " << sol.lmax << "\n";
         cout << "Czas: " << duration.count() << " us\n";
         return 0;
     }
@@ -276,7 +276,7 @@ int main(int argc, char* argv[]) {
     cout << "\np2: "; for (size_t i = 0; i < p2.size(); i++) cout << p2[i] << (i + 1 == p2.size() ? "" : " ");
     cout << "\nd : "; for (size_t i = 0; i < d.size(); i++) cout << d[i] << (i + 1 == d.size() ? "" : " ");
     cout << "\ntau: " << tau << ", przerwa: " << break_duration << "\n\n";
-    cout << "Lmax = " << sol.lmax << "\nCzas: " << duration.count() << " us\n\n";
+    cout << "Lmax: " << sol.lmax << "\nCzas: " << duration.count() << " us\n\n";
 
     cout << "================= WYNIKI =================\n------------------------------------------\nKolejnosc zadan: ";
     for (size_t i = 0; i < sol.sequence.size(); i++) cout << sol.sequence[i] + 1 << (i + 1 == sol.sequence.size() ? "" : " -> ");

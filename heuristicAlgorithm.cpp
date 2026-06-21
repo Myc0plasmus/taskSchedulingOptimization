@@ -194,7 +194,7 @@ void mutate(vector<int>& perm) {
 
 Solution geneticAlgorithm(int popSize = 100,
                          int generations = 500,
-                         double mutRate = 0.2)
+                         double mutRate = 0.2, bool long_output=false)
 {
     // Seed random properly if not done elsewhere
     static bool seeded = false;
@@ -254,7 +254,7 @@ Solution geneticAlgorithm(int popSize = 100,
         pop = newPop;
 
         // MODIFIED LOGGING SECTION
-        if (g % 50 == 0 || g == generations - 1) {
+        if ((g % 50 == 0 || g == generations - 1) && long_output) {
             double avg = (double)current_gen_sum / popSize;
             cerr << "Gen " << g 
                  << " | All-Time Best Lmax: " << best.fitness 
@@ -295,9 +295,14 @@ int main(int argc, char* argv[]) {
     break_g = break_duration;
     n_global = p1.size();
 
+	int popSize = 100;
+	int generations = 500;
+	double mutRate = 0.2;
+
+
     auto start = chrono::high_resolution_clock::now();
 
-    Solution sol = geneticAlgorithm();
+    Solution sol = geneticAlgorithm(popSize, generations, mutRate, long_output);
 
     auto stop = chrono::high_resolution_clock::now();
 
@@ -305,7 +310,7 @@ int main(int argc, char* argv[]) {
         chrono::duration_cast<chrono::microseconds>(stop - start);
 
     if (!long_output) {
-        cout << "Lmax = " << sol.lmax << "\n";
+        cout << "Lmax: " << sol.lmax << "\n";
         cout << "Czas: " << duration.count() << " us\n";
         return 0;
     }
@@ -329,7 +334,7 @@ int main(int argc, char* argv[]) {
     cout << "tau: " << tau
          << ", przerwa: " << break_duration << "\n";
     cout << "\n";
-    cout << "Lmax = " << sol.lmax << "\n";
+    cout << "Lmax: " << sol.lmax << "\n";
     cout << "Czas: " << duration.count() << " us\n";
     cout << "\n";
 
