@@ -28,7 +28,7 @@ plt.grid(True)
 plt.legend()
 
 plt.tight_layout()
-plt.savefig("mean_runtime.png")
+plt.savefig("figures/mean_runtime.png")
 plt.close()
 
 # --------------------------------------------------
@@ -90,7 +90,7 @@ ax.legend(
 )
 
 fig.tight_layout()
-fig.savefig("runtime_boxplots.png")
+fig.savefig("figures/runtime_boxplots.png")
 plt.close(fig)
 
 # --------------------------------------------------
@@ -120,7 +120,7 @@ plt.grid(True)
 plt.legend()
 
 plt.tight_layout()
-plt.savefig("exact_statistics.png")
+plt.savefig("figures/exact_statistics.png")
 plt.close()
 
 # --------------------------------------------------
@@ -150,7 +150,7 @@ plt.grid(True)
 plt.legend()
 
 plt.tight_layout()
-plt.savefig("heuristic_statistics.png")
+plt.savefig("figures/heuristic_statistics.png")
 plt.close()
 
 # --------------------------------------------------
@@ -182,7 +182,7 @@ plt.title("Wariancja błędu Lmax (Heurystyka - Dokładny)")
 plt.grid(True)
 
 plt.tight_layout()
-plt.savefig("lmax_error_variance.png")
+plt.savefig("figures/lmax_error_variance.png")
 plt.close()
 
 # --------------------------------------------------
@@ -209,7 +209,7 @@ ax.set_title("Średni bezwzględny błąd heurystyki vs rozwiązanie dokładne")
 ax.grid(True)
 
 fig.tight_layout()
-fig.savefig("mean_abs_lmax_error.png")
+fig.savefig("figures/mean_abs_lmax_error.png")
 plt.close(fig)
 
 print("Wykresy zostały wygenerowane.")
