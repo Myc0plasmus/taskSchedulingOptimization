@@ -185,4 +185,31 @@ plt.tight_layout()
 plt.savefig("lmax_error_variance.png")
 plt.close()
 
+# --------------------------------------------------
+# 6. Lmax absolute error
+# ---------------------------------------------------
+
+df["lmax_abs_error"] = (df["heuristic_Lmax"] - df["exact_Lmax"]).abs()
+mean_error = df.groupby("number_of_jobs")["lmax_abs_error"].mean()
+
+fig, ax = plt.subplots(figsize=(10, 6))
+
+ax.plot(
+    mean_error.index,
+    mean_error.values,
+    marker='o'
+)
+
+ax.axhline(0, linestyle='--')
+
+ax.set_xlabel("Number of jobs")
+ax.set_ylabel("Mean abs Lmax error (heuristic - exact)")
+ax.set_title("Mean abs heuristic error vs exact solution")
+
+ax.grid(True)
+
+fig.tight_layout()
+fig.savefig("mean_abs_lmax_error.png")
+plt.close(fig)
+
 print("Charts generated.")
