@@ -98,16 +98,12 @@ plt.close(fig)
 # --------------------------------------------------
 
 exact_mean = grouped["exact_time"].mean()
-exact_var = grouped["exact_time"].var()
 exact_std = grouped["exact_time"].std()
 
 plt.figure(figsize=(10, 6))
 
 plt.plot(exact_mean.index, exact_mean.values,
          marker='o', label="Średnia")
-
-plt.plot(exact_var.index, exact_var.values,
-         marker='o', label="Wariancja")
 
 plt.plot(exact_std.index, exact_std.values,
          marker='o', label="Odchylenie standardowe")
@@ -128,16 +124,12 @@ plt.close()
 # --------------------------------------------------
 
 heur_mean = grouped["heuristic_time"].mean()
-heur_var = grouped["heuristic_time"].var()
 heur_std = grouped["heuristic_time"].std()
 
 plt.figure(figsize=(10, 6))
 
 plt.plot(heur_mean.index, heur_mean.values,
          marker='o', label="Średnia")
-
-plt.plot(heur_var.index, heur_var.values,
-         marker='o', label="Wariancja")
 
 plt.plot(heur_std.index, heur_std.values,
          marker='o', label="Odchylenie standardowe")

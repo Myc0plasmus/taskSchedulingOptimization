@@ -49,7 +49,7 @@ bool readInstance(
     for (int i = 0; i < n; i++) fin >> p1[i];
 
     fin >> tag;
-    if (tag != "P2") return false;
+    if (tag != "P2") return false;l
     int max_p2 = 0;
     p2.resize(n);
     for (int i = 0; i < n; i++) {
@@ -89,7 +89,6 @@ int calculateBound(unsigned int mask, int n, int current_C2, int current_Lmax, c
     return lb;
 }
 
-// Memory-saving structural tiebreaker: Favors deeper levels to find complete solutions quickly
 struct comp {
     bool operator()(Node* a, Node* b) {
         if (a->bound != b->bound)
@@ -165,7 +164,6 @@ Solution branchAndBound(
     int n = p1.size();
     priority_queue<Node*, vector<Node*>, comp> pq;
 
-    // Set initial realistic best upper bound using EDD sequence
     vector<int> bestSequence(n);
     int bestLmax = getHeuristicUpperBound(n, p1, p2, d, tau, break_duration, bestSequence);
 
@@ -214,7 +212,6 @@ Solution branchAndBound(
                 unsigned int child_mask = cur->assigned_mask | (1U << j);
                 int child_bound = calculateBound(child_mask, n, child_C2, child_Lmax, p2, d);
 
-                // Prune node before allocating it to memory
                 if (child_bound < bestLmax) {
                     Node* child = new Node();
                     child->parent = cur;

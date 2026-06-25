@@ -1,9 +1,6 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-/* =========================================================
-   SAME SOLUTION STRUCTURE (UNCHANGED)
-   ========================================================= */
 
 struct Solution {
     int lmax;
@@ -11,9 +8,6 @@ struct Solution {
     vector<string> schedule;
 };
 
-/* =========================================================
-   INSTANCE LOADER (UNCHANGED)
-   ========================================================= */
 
 bool readInstance(
     const string& filename,
